@@ -2,6 +2,7 @@ require 'fastlane/action'
 require 'net/http'
 require 'json'
 require_relative '../helper/sq_ci_tools_helper'
+require_relative '../helper/sq_ci_tools_message_helper'
 require_relative '../options/max'
 
 module Fastlane
@@ -15,6 +16,11 @@ module Fastlane
         end
         puts params
 
+        message = Helper::SqCiToolsMessageHelper.truncate_to_last_line(
+          text: params[:message],
+          limit: 4000
+        )
+
         chat_ids.split(',').each do |chat_id|
           uri = URI.parse("https://platform-api.max.ru")
 
@@ -26,7 +32,7 @@ module Fastlane
           request.add_field('Content-Type', 'application/json')
           request.add_field('Authorization', access_token)
           request.body = {
-            "text" => params[:message],
+            "text" => message,
             "format" => params[:max_format]
           }.to_json
 

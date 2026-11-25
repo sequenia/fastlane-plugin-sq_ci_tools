@@ -1,6 +1,7 @@
 require 'fastlane/action'
 require 'net/http/post/multipart'
 require_relative '../helper/sq_ci_tools_helper'
+require_relative '../helper/sq_ci_tools_message_helper'
 require_relative '../options/telegram'
 
 module Fastlane
@@ -13,6 +14,11 @@ module Fastlane
           return
         end
 
+        message = Helper::SqCiToolsMessageHelper.truncate_to_last_line(
+          text: params[:message],
+          limit: 4096
+        )
+
         uri = URI.parse("https://api.telegram.org/bot#{access_token}/sendMessage")
         http = Net::HTTP.new(uri.host, uri.port)
         http.use_ssl = true
@@ -21,7 +27,7 @@ module Fastlane
         chat_ids.split(',').each do |chat_id|
           request = Net::HTTP::Post::Multipart.new(uri, {
             "chat_id" => chat_id,
-            "text" => params[:message],
+            "text" => message,
             "parse_mode" => params[:telegram_parse_mode]
           })
 
