@@ -49,7 +49,14 @@ module Fastlane
             repo: SqCiToolsMessageHelper.value(branch, :repo),
             branch: name
           }
-        end
+        end.sort_by { |item| issue_number(item[:key]) }
+      end
+
+      def self.issue_number(key)
+        match = key.to_s.match(/(\d+)\z/)
+        return 0 if match.nil?
+
+        match[1].to_i
       end
 
       def self.issue_key(capture, queue_name)
@@ -74,7 +81,7 @@ module Fastlane
         found
       end
 
-      private_class_method :unique_keys, :issue_key, :fetch_summaries
+      private_class_method :unique_keys, :issue_number, :issue_key, :fetch_summaries
     end
   end
 end

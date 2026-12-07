@@ -46,7 +46,7 @@ module Fastlane
       end
 
       def self.return_value
-        'Array of Yandex Tracker issues with key, title and url'
+        'Array of Yandex Tracker issues with key, title and url, sorted by issue number'
       end
 
       def self.authors
