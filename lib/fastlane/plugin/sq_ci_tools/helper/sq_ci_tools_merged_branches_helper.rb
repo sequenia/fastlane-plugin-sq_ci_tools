@@ -50,13 +50,28 @@ module Fastlane
       def self.collect_submodule(root:, path:, base:, head:, project_id:, api_url:, token:, ignore_branches:)
         old_sha = git_stdout(root, 'rev-parse', "#{base}:#{path}")
         new_sha = git_stdout(root, 'rev-parse', "#{head}:#{path}")
-        if old_sha.nil? || new_sha.nil?
-          UI.important("Submodule #{path} is missing at #{base} or #{head}")
+        if new_sha.nil?
+          UI.important("Submodule #{path} is missing at #{head}")
           return []
         end
 
-        old_sha = old_sha.strip
         new_sha = new_sha.strip
+        if old_sha.nil?
+          introduced = submodule_introduced_commit(root, base, head, path)
+          if introduced.nil?
+            UI.important("Submodule #{path} is missing at #{base} or #{head}")
+            return []
+          end
+
+          UI.important("Submodule #{path} is absent at #{base}. Collecting from the commit that added it: #{introduced}")
+          old_sha = git_stdout(root, 'rev-parse', "#{introduced}:#{path}")
+          if old_sha.nil?
+            UI.important("Submodule #{path} is missing at #{introduced}")
+            return []
+          end
+        end
+
+        old_sha = old_sha.strip
         return [] if old_sha == new_sha
 
         sub_repo = File.join(root, path)
@@ -76,6 +91,22 @@ module Fastlane
           ignore_branches: ignore_branches,
           fail_on_missing_ref: false
         )
+      end
+
+      def self.submodule_introduced_commit(root, base, head, path)
+        raw = git_stdout(
+          root,
+          'log',
+          '--diff-filter=A',
+          '--reverse',
+          '--format=%H',
+          "#{base}..#{head}",
+          '--',
+          path
+        )
+        return nil if raw.nil?
+
+        raw.lines.map(&:strip).reject(&:empty?).first
       end
 
       def self.collect_range(repo:, base:, head:, repo_label:, project_id:, api_url:, token:, ignore_branches:, fail_on_missing_ref:)
@@ -326,7 +357,7 @@ module Fastlane
         nil
       end
 
-      private_class_method :collect_submodule, :collect_range, :walk, :merged_branch_name,
+      private_class_method :collect_submodule, :submodule_introduced_commit, :collect_range, :walk, :merged_branch_name,
                            :branch_from_subject, :into_branch_name, :branch_from_merge_request,
                            :gitlab_get, :gitlab_header, :merge_commits, :ensure_full_history,
                            :repository_path, :resolve_commit, :project_id_for, :dedupe,
