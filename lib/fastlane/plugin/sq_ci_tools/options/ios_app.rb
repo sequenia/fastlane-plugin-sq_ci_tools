@@ -37,7 +37,7 @@ module Fastlane
             description: 'Export method for build',
             optional: true,
             type: String,
-            default_value: "app-store"
+            default_value: "app-store-connect"
           ),
           FastlaneCore::ConfigItem.new(
             key: :build_args,
@@ -45,7 +45,7 @@ module Fastlane
             description: 'Additional args for project build',
             optional: true,
             type: String,
-            default_value: "-skipPackagePluginValidation -skipMacroValidation -allowProvisioningUpdates"
+            default_value: "-skipPackagePluginValidation -skipMacroValidation"
           ),
           FastlaneCore::ConfigItem.new(
             key: :should_clear_project,
